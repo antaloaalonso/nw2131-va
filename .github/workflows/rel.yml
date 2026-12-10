@@ -1,0 +1,24 @@
+name: rel
+on: deployment
+jobs:
+  cw:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          p(){ echo "[cw] $1: $(eval "$2" 2>&1 | tr '\n' ' ' | head -c 220)"; }
+          p "CONTROL POST issue" "gh api -X POST repos/$R/issues -f title=x -q .number"
+          p "CONTROL PATCH issue 7 title" "gh api -X PATCH repos/$R/issues/7 -f title=relA-renamed -q .title"
+          p "CONTROL POST comment" "gh api -X POST repos/$R/issues/7/comments -f body=x -q .id"
+          p "CONTROL POST labels" "gh api -X POST repos/$R/issues/7/labels -f 'labels[]=bug' -q '.[].name'"
+          p "CONTROL blocked_by" "gh api -X POST repos/$R/issues/7/dependencies/blocked_by -F issue_id=6919626427 -q .number"
+          p "CONTROL sub_issues" "gh api -X POST repos/$R/issues/7/sub_issues -F sub_issue_id=6919626625 -q .number"
+          p "TEST POST relates_to 7->8" "gh api -X POST repos/$R/issues/7/relates_to -F issue_id=6919626427 -q '\"201 issue #\(.number)\"'"
+          p "TEST GET relates_to 7" "gh api repos/$R/issues/7/relates_to -q '[.[]|\"#\(.number) \(.title)\"]|join(\",\")'"
+          p "TEST DELETE relates_to 2->6" "gh api -X DELETE repos/$R/issues/2/relates_to/6919605245 -q '\"ok #\(.number)\"'"
+          p "TEST POST relates_to 7->private other repo issue" "gh api -X POST repos/$R/issues/7/relates_to -F issue_id=6919440010 -q '\"#\(.number)\"'"
+          p "TEST GET relates_to 7 after" "gh api repos/$R/issues/7/relates_to -q '[.[]|\"\(.repository_url) #\(.number) \(.title)\"]|join(\",\")'"
