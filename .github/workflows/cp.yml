@@ -1,0 +1,23 @@
+name: cp
+on: deployment
+jobs:
+  none:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps: &s
+      - env:
+          T: ${{ github.token }}
+        run: |
+          echo "[$GITHUB_JOB] copilot models: $(curl -s -w ' %{http_code}' -H "Authorization: Bearer $T" -H 'Copilot-Integration-Id: copilot-developer-cli' https://api.githubcopilot.com/models | tail -c 160)"
+          echo "[$GITHUB_JOB] copilot chat: $(curl -s -w ' %{http_code}' -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -H 'Copilot-Integration-Id: copilot-developer-cli' https://api.githubcopilot.com/chat/completions -d '{"model":"gpt-4.1","messages":[{"role":"user","content":"say ok"}],"max_tokens":5}' | tail -c 200)"
+          echo "[$GITHUB_JOB] gh models: $(curl -s -w ' %{http_code}' -H "Authorization: Bearer $T" -H 'Content-Type: application/json' https://models.github.ai/inference/chat/completions -d '{"model":"openai/gpt-4.1-mini","messages":[{"role":"user","content":"say ok"}],"max_tokens":5}' | tail -c 200)"
+  cpreq:
+    runs-on: ubuntu-latest
+    permissions:
+      copilot-requests: write
+    steps: *s
+  contents:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps: *s
