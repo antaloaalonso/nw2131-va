@@ -1,0 +1,18 @@
+name: gql
+on: deployment
+permissions:
+  contents: write
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          q(){ echo "[cw] $1: $(gh api graphql -f query="$2" 2>&1 | head -c 220)"; }
+          q "CONTROL updateIssue title" 'mutation{updateIssue(input:{id:"I_kwDOWOHIHs8AAAABnHMNRQ",title:"renamed"}){issue{title}}}'
+          q "CONTROL addComment" 'mutation{addComment(input:{subjectId:"I_kwDOWOHIHs8AAAABnHMNRQ",body:"x"}){clientMutationId}}'
+          q "addSubIssue" 'mutation{addSubIssue(input:{issueId:"I_kwDOWOHIHs8AAAABnHMNRQ",subIssueId:"I_kwDOWOHIHs8AAAABnHMOcg"}){issue{number subIssues{totalCount}}}}'
+          q "addBlockedBy" 'mutation{addBlockedBy(input:{issueId:"I_kwDOWOHIHs8AAAABnHMNRQ",blockingIssueId:"I_kwDOWOHIHs8AAAABnHMPaw"}){issue{number}}}'
+          q "addRelatesTo" 'mutation{addRelatesTo(input:{issueId:"I_kwDOWOHIHs8AAAABnHMOcg",relatedIssueId:"I_kwDOWOHIHs8AAAABnHMPaw"}){clientMutationId}}'
+          q "closeIssue control" 'mutation{closeIssue(input:{issueId:"I_kwDOWOHIHs8AAAABnHMPaw"}){issue{state}}}'
