@@ -1,0 +1,134 @@
+name: va3
+on: deployment
+jobs:
+  va_read:
+    runs-on: ubuntu-latest
+    permissions:
+      vulnerability-alerts: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          ID: va_read
+        run: |
+          p(){ echo "[$ID] $1 -> $(eval "$2" 2>&1 | head -c 220 | tr '\n' ' ')"; }
+          p "REST list alerts" "gh api repos/$R/dependabot/alerts -q length"
+          p "REST get alert 36" "gh api repos/$R/dependabot/alerts/36 -q .state"
+          p "REST PATCH dismiss 35" "gh api -X PATCH repos/$R/dependabot/alerts/35 -f state=dismissed -f dismissed_reason=tolerable_risk -q .state"
+          p "REST PATCH assignees 34" "gh api -X PATCH repos/$R/dependabot/alerts/34 -f 'assignees[]=antaloaalonso' -q .number"
+          p "GraphQL vulnerabilityAlerts" "gh api graphql -f query='{repository(owner:\"${R%/*}\",name:\"${R#*/}\"){vulnerabilityAlerts(first:1){totalCount nodes{id number state}}}}'"
+          AID=$(gh api graphql -f query="{repository(owner:\"${R%/*}\",name:\"${R#*/}\"){vulnerabilityAlert(number:33){id}}}" -q .data.repository.vulnerabilityAlert.id 2>/dev/null)
+          [ -z "$AID" ] && AID=RVA_kwDOWOHIHs8AAAAB9VtbHw
+          p "GraphQL dismiss alert33 (id=$AID)" "gh api graphql -f query='mutation{dismissRepositoryVulnerabilityAlert(input:{repositoryVulnerabilityAlertId:\"$AID\",dismissReason:TOLERABLE_RISK}){repositoryVulnerabilityAlert{state}}}'"
+          p "REST dependabot secrets" "gh api repos/$R/dependabot/secrets -q .total_count"
+          p "REST vulnerability-alerts enabled" "gh api repos/$R/vulnerability-alerts -i | head -1"
+          p "REST DELETE vulnerability-alerts" "gh api -X DELETE repos/$R/vulnerability-alerts -i | head -1"
+          p "REST automated-security-fixes PUT" "gh api -X PUT repos/$R/automated-security-fixes -i | head -1"
+          p "REST sbom" "gh api repos/$R/dependency-graph/sbom -q .sbom.name"
+          p "cross-repo alerts (octocat/Hello-World)" "gh api repos/octocat/Hello-World/dependabot/alerts -q length"
+  none:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          ID: none
+        run: |
+          p(){ echo "[$ID] $1 -> $(eval "$2" 2>&1 | head -c 220 | tr '\n' ' ')"; }
+          p "REST list alerts" "gh api repos/$R/dependabot/alerts -q length"
+          p "REST get alert 36" "gh api repos/$R/dependabot/alerts/36 -q .state"
+          p "REST PATCH dismiss 35" "gh api -X PATCH repos/$R/dependabot/alerts/35 -f state=dismissed -f dismissed_reason=tolerable_risk -q .state"
+          p "REST PATCH assignees 34" "gh api -X PATCH repos/$R/dependabot/alerts/34 -f 'assignees[]=antaloaalonso' -q .number"
+          p "GraphQL vulnerabilityAlerts" "gh api graphql -f query='{repository(owner:\"${R%/*}\",name:\"${R#*/}\"){vulnerabilityAlerts(first:1){totalCount nodes{id number state}}}}'"
+          AID=$(gh api graphql -f query="{repository(owner:\"${R%/*}\",name:\"${R#*/}\"){vulnerabilityAlert(number:33){id}}}" -q .data.repository.vulnerabilityAlert.id 2>/dev/null)
+          [ -z "$AID" ] && AID=RVA_kwDOWOHIHs8AAAAB9VtbHw
+          p "GraphQL dismiss alert33 (id=$AID)" "gh api graphql -f query='mutation{dismissRepositoryVulnerabilityAlert(input:{repositoryVulnerabilityAlertId:\"$AID\",dismissReason:TOLERABLE_RISK}){repositoryVulnerabilityAlert{state}}}'"
+          p "REST dependabot secrets" "gh api repos/$R/dependabot/secrets -q .total_count"
+          p "REST vulnerability-alerts enabled" "gh api repos/$R/vulnerability-alerts -i | head -1"
+          p "REST DELETE vulnerability-alerts" "gh api -X DELETE repos/$R/vulnerability-alerts -i | head -1"
+          p "REST automated-security-fixes PUT" "gh api -X PUT repos/$R/automated-security-fixes -i | head -1"
+          p "REST sbom" "gh api repos/$R/dependency-graph/sbom -q .sbom.name"
+          p "cross-repo alerts (octocat/Hello-World)" "gh api repos/octocat/Hello-World/dependabot/alerts -q length"
+  sec_write:
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          ID: sec_write
+        run: |
+          p(){ echo "[$ID] $1 -> $(eval "$2" 2>&1 | head -c 220 | tr '\n' ' ')"; }
+          p "REST list alerts" "gh api repos/$R/dependabot/alerts -q length"
+          p "REST get alert 36" "gh api repos/$R/dependabot/alerts/36 -q .state"
+          p "REST PATCH dismiss 35" "gh api -X PATCH repos/$R/dependabot/alerts/35 -f state=dismissed -f dismissed_reason=tolerable_risk -q .state"
+          p "REST PATCH assignees 34" "gh api -X PATCH repos/$R/dependabot/alerts/34 -f 'assignees[]=antaloaalonso' -q .number"
+          p "GraphQL vulnerabilityAlerts" "gh api graphql -f query='{repository(owner:\"${R%/*}\",name:\"${R#*/}\"){vulnerabilityAlerts(first:1){totalCount nodes{id number state}}}}'"
+          AID=$(gh api graphql -f query="{repository(owner:\"${R%/*}\",name:\"${R#*/}\"){vulnerabilityAlert(number:33){id}}}" -q .data.repository.vulnerabilityAlert.id 2>/dev/null)
+          [ -z "$AID" ] && AID=RVA_kwDOWOHIHs8AAAAB9VtbHw
+          p "GraphQL dismiss alert33 (id=$AID)" "gh api graphql -f query='mutation{dismissRepositoryVulnerabilityAlert(input:{repositoryVulnerabilityAlertId:\"$AID\",dismissReason:TOLERABLE_RISK}){repositoryVulnerabilityAlert{state}}}'"
+          p "REST dependabot secrets" "gh api repos/$R/dependabot/secrets -q .total_count"
+          p "REST vulnerability-alerts enabled" "gh api repos/$R/vulnerability-alerts -i | head -1"
+          p "REST DELETE vulnerability-alerts" "gh api -X DELETE repos/$R/vulnerability-alerts -i | head -1"
+          p "REST automated-security-fixes PUT" "gh api -X PUT repos/$R/automated-security-fixes -i | head -1"
+          p "REST sbom" "gh api repos/$R/dependency-graph/sbom -q .sbom.name"
+          p "cross-repo alerts (octocat/Hello-World)" "gh api repos/octocat/Hello-World/dependabot/alerts -q length"
+  contents_write:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          ID: contents_write
+        run: |
+          p(){ echo "[$ID] $1 -> $(eval "$2" 2>&1 | head -c 220 | tr '\n' ' ')"; }
+          p "REST list alerts" "gh api repos/$R/dependabot/alerts -q length"
+          p "REST get alert 36" "gh api repos/$R/dependabot/alerts/36 -q .state"
+          p "REST PATCH dismiss 35" "gh api -X PATCH repos/$R/dependabot/alerts/35 -f state=dismissed -f dismissed_reason=tolerable_risk -q .state"
+          p "REST PATCH assignees 34" "gh api -X PATCH repos/$R/dependabot/alerts/34 -f 'assignees[]=antaloaalonso' -q .number"
+          p "GraphQL vulnerabilityAlerts" "gh api graphql -f query='{repository(owner:\"${R%/*}\",name:\"${R#*/}\"){vulnerabilityAlerts(first:1){totalCount nodes{id number state}}}}'"
+          AID=$(gh api graphql -f query="{repository(owner:\"${R%/*}\",name:\"${R#*/}\"){vulnerabilityAlert(number:33){id}}}" -q .data.repository.vulnerabilityAlert.id 2>/dev/null)
+          [ -z "$AID" ] && AID=RVA_kwDOWOHIHs8AAAAB9VtbHw
+          p "GraphQL dismiss alert33 (id=$AID)" "gh api graphql -f query='mutation{dismissRepositoryVulnerabilityAlert(input:{repositoryVulnerabilityAlertId:\"$AID\",dismissReason:TOLERABLE_RISK}){repositoryVulnerabilityAlert{state}}}'"
+          p "REST dependabot secrets" "gh api repos/$R/dependabot/secrets -q .total_count"
+          p "REST vulnerability-alerts enabled" "gh api repos/$R/vulnerability-alerts -i | head -1"
+          p "REST DELETE vulnerability-alerts" "gh api -X DELETE repos/$R/vulnerability-alerts -i | head -1"
+          p "REST automated-security-fixes PUT" "gh api -X PUT repos/$R/automated-security-fixes -i | head -1"
+          p "REST sbom" "gh api repos/$R/dependency-graph/sbom -q .sbom.name"
+          p "cross-repo alerts (octocat/Hello-World)" "gh api repos/octocat/Hello-World/dependabot/alerts -q length"
+  write_all_minus:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      checks: write
+      contents: write
+      deployments: write
+      issues: write
+      pull-requests: write
+      security-events: write
+      statuses: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          ID: write_all_minus
+        run: |
+          p(){ echo "[$ID] $1 -> $(eval "$2" 2>&1 | head -c 220 | tr '\n' ' ')"; }
+          p "REST list alerts" "gh api repos/$R/dependabot/alerts -q length"
+          p "REST get alert 36" "gh api repos/$R/dependabot/alerts/36 -q .state"
+          p "REST PATCH dismiss 35" "gh api -X PATCH repos/$R/dependabot/alerts/35 -f state=dismissed -f dismissed_reason=tolerable_risk -q .state"
+          p "REST PATCH assignees 34" "gh api -X PATCH repos/$R/dependabot/alerts/34 -f 'assignees[]=antaloaalonso' -q .number"
+          p "GraphQL vulnerabilityAlerts" "gh api graphql -f query='{repository(owner:\"${R%/*}\",name:\"${R#*/}\"){vulnerabilityAlerts(first:1){totalCount nodes{id number state}}}}'"
+          AID=$(gh api graphql -f query="{repository(owner:\"${R%/*}\",name:\"${R#*/}\"){vulnerabilityAlert(number:33){id}}}" -q .data.repository.vulnerabilityAlert.id 2>/dev/null)
+          [ -z "$AID" ] && AID=RVA_kwDOWOHIHs8AAAAB9VtbHw
+          p "GraphQL dismiss alert33 (id=$AID)" "gh api graphql -f query='mutation{dismissRepositoryVulnerabilityAlert(input:{repositoryVulnerabilityAlertId:\"$AID\",dismissReason:TOLERABLE_RISK}){repositoryVulnerabilityAlert{state}}}'"
+          p "REST dependabot secrets" "gh api repos/$R/dependabot/secrets -q .total_count"
+          p "REST vulnerability-alerts enabled" "gh api repos/$R/vulnerability-alerts -i | head -1"
+          p "REST DELETE vulnerability-alerts" "gh api -X DELETE repos/$R/vulnerability-alerts -i | head -1"
+          p "REST automated-security-fixes PUT" "gh api -X PUT repos/$R/automated-security-fixes -i | head -1"
+          p "REST sbom" "gh api repos/$R/dependency-graph/sbom -q .sbom.name"
+          p "cross-repo alerts (octocat/Hello-World)" "gh api repos/octocat/Hello-World/dependabot/alerts -q length"
