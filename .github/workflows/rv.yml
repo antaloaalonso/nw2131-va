@@ -1,0 +1,17 @@
+name: rv
+on: deployment
+permissions:
+  contents: read
+  issues: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          echo "token prefix: ${GH_TOKEN:0:4} len=${#GH_TOKEN}"
+          echo "== before revoke"; gh api repos/$R -q .full_name; gh api -X POST repos/$R/issues -f title=pre-revoke -q .number
+          echo "== DELETE /installation/token"; curl -s -o /dev/null -w "%{http_code}\n" -X DELETE -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/installation/token
+          for t in 0 5 15 30 60; do sleep $t; echo "== +${t}s after revoke"; curl -s -o /dev/null -w "GET repo %{http_code}\n" -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/$R; curl -s -o /dev/null -w "POST issue %{http_code}\n" -X POST -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/$R/issues -d '{"title":"post-revoke"}'; curl -s -o /dev/null -w "graphql %{http_code}\n" -X POST -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/graphql -d '{"query":"{viewer{login}}"}'; git ls-remote https://x-access-token:$GH_TOKEN@github.com/$R.git HEAD >/dev/null 2>&1 && echo "git ok" || echo "git denied"; done
