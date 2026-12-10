@@ -1,0 +1,36 @@
+# Put on a test branch, run with workflow_dispatch (inputs = issue numbers in this repo).
+# The GITHUB_TOKEN gets ONLY contents: write (+ metadata). No issues permission.
+name: ev
+on: deployment
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          P: '10'
+          C: '11'
+          B: '12'
+          L: '13'
+        run: |
+          p(){ echo "$1 -> $(eval "$2" 2>&1 | tr '\n' ' ' | head -c 200)"; }
+          id(){ gh api repos/$R/issues/$1 -q .id; }
+          CID=$(id $C); BID=$(id $B); LID=$(id $L)
+          echo "== CONTROLS (documented: Issues write) =="
+          p "POST /issues (create)"              "gh api -X POST repos/$R/issues -f title=x -q .number"
+          p "PATCH /issues/$P (title)"           "gh api -X PATCH repos/$R/issues/$P -f title=renamed -q .title"
+          p "POST /issues/$P/comments"           "gh api -X POST repos/$R/issues/$P/comments -f body=x -q .id"
+          p "POST /issues/$P/labels"             "gh api -X POST repos/$R/issues/$P/labels -f 'labels[]=bug' -q 'length'"
+          echo "== TESTS (documented: Issues write) =="
+          p "POST /issues/$P/sub_issues"                 "gh api -X POST repos/$R/issues/$P/sub_issues -F sub_issue_id=$CID -q '\"HTTP 201, parent #\(.number) sub_issues=\(.sub_issues_summary.total)\"'"
+          p "POST /issues/$P/dependencies/blocked_by"    "gh api -X POST repos/$R/issues/$P/dependencies/blocked_by -F issue_id=$BID -q '\"HTTP 201, #\(.number) blocked_by=\(.issue_dependencies_summary.blocked_by)\"'"
+          p "POST /issues/$P/relates_to"                 "gh api -X POST repos/$R/issues/$P/relates_to -F issue_id=$LID -q '\"HTTP 201, #\(.number)\"'"
+          p "GET  /issues/$P/relates_to"                 "gh api repos/$R/issues/$P/relates_to -q '[.[]|\"#\(.number)\"]|join(\",\")'"
+          p "DELETE /issues/$P/relates_to/$LID"          "gh api -X DELETE repos/$R/issues/$P/relates_to/$LID -q '\"HTTP 200, #\(.number)\"'"
+          p "DELETE /issues/$P/dependencies/blocked_by/$BID" "gh api -X DELETE repos/$R/issues/$P/dependencies/blocked_by/$BID -q '\"HTTP 200, #\(.number)\"'"
+          p "DELETE /issues/$P/sub_issue"                "gh api -X DELETE repos/$R/issues/$P/sub_issue -F sub_issue_id=$CID -q '\"HTTP 200, #\(.number)\"'"
+          p "POST /issues/$P/sub_issues (re-add, left in place)" "gh api -X POST repos/$R/issues/$P/sub_issues -F sub_issue_id=$CID -q '\"HTTP 201, sub_issues=\(.sub_issues_summary.total)\"'"
+          p "POST /issues/$P/dependencies/blocked_by (re-add, left in place)" "gh api -X POST repos/$R/issues/$P/dependencies/blocked_by -F issue_id=$BID -q '\"HTTP 201\"'"
